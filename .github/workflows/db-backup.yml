@@ -1,0 +1,62 @@
+# Sauvegarde mensuelle de la base Supabase (le plan gratuit n'en fournit pas de téléchargeable).
+# Le dépôt est public : la sauvegarde est CHIFFRÉE (AES-256) avant d'être stockée comme artefact.
+#
+# Secrets GitHub nécessaires (Settings > Secrets and variables > Actions) :
+#   DB_PASSWORD        mot de passe de la base Supabase
+#   BACKUP_PASSPHRASE  mot de passe de chiffrement (à garder précieusement, sans lui la sauvegarde est illisible)
+#
+# Restaurer : gpg -d backup-XXXX.sql.gz.gpg | gunzip > backup.sql   puis   psql ... -f backup.sql
+name: Sauvegarde base de données
+
+on:
+  schedule:
+    - cron: '0 3 1 * *'   # le 1er de chaque mois à 03:00 UTC
+  workflow_dispatch:       # bouton "Run workflow" pour une sauvegarde manuelle
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PGHOST: aws-0-eu-west-1.pooler.supabase.com
+      PGPORT: '5432'
+      PGDATABASE: postgres
+      PGUSER: postgres.ycxapfetuquuitexusti
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.DB_PASSWORD }}
+    steps:
+      - name: Vérifier les secrets
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$PGPASSWORD" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Secrets DB_PASSWORD et/ou BACKUP_PASSPHRASE manquants"
+            exit 1
+          fi
+
+      - name: Installer pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Sauvegarder et chiffrer
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          FILE="backup-$(date -u +%Y-%m-%d).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump --schema=public --no-owner --no-privileges \
+            | gzip -9 \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$PASSPHRASE" -o "$FILE"
+          ls -lh "$FILE"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Conserver la sauvegarde (90 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 90
