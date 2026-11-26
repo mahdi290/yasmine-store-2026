@@ -48,7 +48,7 @@ public class ProductVariant {
     private String colorHex;
 
     // Photos de la couleur, une URL par ligne (la première est la photo principale)
-    @Column(name = "images", columnDefinition = "LONGTEXT")
+    @Column(name = "images", columnDefinition = "TEXT")
     @JsonIgnore
     private String imagesData;
 

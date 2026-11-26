@@ -30,7 +30,7 @@ public class CarouselSlide {
     @Column(name = "link")
     private String link;
 
-    @Column(name = "image_url", columnDefinition = "LONGTEXT")
+    @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
     @Column(name = "display_order")

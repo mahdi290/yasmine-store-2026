@@ -1,5 +1,6 @@
 # Ping externe du backend Render : réveille l'instance gratuite si elle s'est
 # mise en veille (crash, redémarrage) et complète le KeepAliveScheduler interne.
+# Appelle /api/ping, qui ne touche pas la base (pas de quota consommé).
 name: Keep Render awake
 
 on:
@@ -14,8 +15,6 @@ jobs:
     steps:
       - name: Ping backend
         run: |
-          for endpoint in categories departments; do
-            curl -fsS -o /dev/null -w "$endpoint: HTTP %{http_code} en %{time_total}s\n" \
-              --retry 3 --retry-delay 30 --retry-all-errors --max-time 120 \
-              "https://yasmine-store-2026-1.onrender.com/api/$endpoint"
-          done
+          curl -fsS -o /dev/null -w "ping: HTTP %{http_code} en %{time_total}s\n" \
+            --retry 3 --retry-delay 30 --retry-all-errors --max-time 120 \
+            "https://yasmine-store-2026-1.onrender.com/api/ping"

@@ -51,7 +51,7 @@ public class OrderItem {
     @Column(name = "color_hex", length = 20)
     private String colorHex;
 
-    @Column(name = "image_url", columnDefinition = "LONGTEXT")
+    @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
     // Prix unitaire payé (prix soldé le cas échéant), avant remise par quantité

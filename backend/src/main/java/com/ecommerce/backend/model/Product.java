@@ -62,7 +62,7 @@ public class Product {
     @Builder.Default
     private Map<String, Integer> sizeStocks = new HashMap<>();
 
-    @Column(name = "image_url", columnDefinition = "LONGTEXT")
+    @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
     // Variantes couleur (vide pour les anciens produits sans couleur : rétrocompatibles)
